@@ -1,6 +1,6 @@
 # Dara
 
-Dara is a Persian-first, RTL personal finance web app. The repository contains the Phase 0 setup, Phase 1 design system, Phase 2 app shell, and Phase 3 mock-only dashboard, transaction history, and accounts views.
+Dara is a Persian-first, RTL personal finance web app. The repository contains the Phase 0 setup, Phase 1 design system, Phase 2 app shell, Phase 3 mock-only dashboard, transaction history, and accounts views, plus Phase 4-A mock-only reports, savings goals, and installment plans.
 
 ## Stack
 
@@ -29,7 +29,7 @@ Design tokens live in `src/app/globals.css` as Tailwind v4 theme variables and C
 
 ## App shell
 
-The app shell wraps the product routes in the `(app)` route group. `/` redirects to `/dashboard` until authentication gates it in Phase 7. The mobile menu, active navigation state, topbar, and shared loading/error states are part of the shell. Dashboard, transactions, and accounts were implemented in Phase 3 against mock repositories; remaining product UI is scheduled for later phases.
+The app shell wraps the product routes in the `(app)` route group. `/` redirects to `/dashboard` until authentication gates it in Phase 7. The mobile menu, active navigation state, topbar, and shared loading/error states are part of the shell. Dashboard, transactions, and accounts were implemented in Phase 3 against mock repositories; reports, goals, and installments are implemented in Phase 4-A against mock repositories, while remaining product UI is scheduled for later phases.
 
 - `src/app/(app)/layout.tsx` — shared app shell layout and route-group boundary.
 - `src/components/layout` — sidebar, topbar, responsive shell, and shared placeholder page.
@@ -43,13 +43,19 @@ Search, notifications, logout, and create/transfer submissions are UI-only. Phas
 
 Accounts, categories, and transactions are read through domain repository interfaces backed by in-memory mock implementations. Selectors calculate IRT integer totals, exclude void entries, and treat transfers separately from income and expenses. Replace the mock repositories with the planned Supabase implementation in Phase 8; Phase 3 forms deliberately do not persist.
 
+### Phase 4-A mock data
+
+`/reports`, `/goals`, and `/installments` read through feature repository interfaces backed only by deterministic in-memory sample data. Domain selectors calculate report periods, goal progress and contribution summaries, installment schedules, and partial/full payment validation. Forms are preview-only: they validate and show a Persian notice such as «نمایشی: ذخیره نشد» but never mutate the sample records, account balances, or transaction ledger. Sample insight copy is explicitly illustrative and is not financial advice. This phase introduces no database, authentication, server mutation, or persistence; empty, loading, and shared route error states are presentation states over the mock repositories.
+
+Transactions include deterministic sample coverage for the twelve recent Jalali months; account totals reconcile against the existing mock ledger. Monetary values remain integer IRT amounts; percentages stay precise in selectors and are rounded only for display, and money display helpers preserve complete values with bidi-safe formatting.
+
 ## Structure
 
 - `src/app` — App Router layouts, styles, and routes.
 - `src/components/ui` — shadcn-style primitives (form controls, overlays, cards, and more).
 - `src/components/dara` — reusable Dara presentation components and the design-system showcase.
 - `src/components/layout` — shared app shell; unimplemented routes retain placeholder page components.
-- `src/features` — feature domains, including the Phase 3 mock finance data layer.
+- `src/features` — feature domains, including the Phase 3 and Phase 4-A mock finance data layers.
 - `src/lib/format` — Persian number, Toman, and Jalali date display helpers; `src/lib/money` is reserved for Phase 5.
 - `tests/unit` and `tests/e2e` — Vitest and Playwright tests.
 - `docs/PRODUCT.md` — source product specification; `PROJECT_STATUS.md` tracks implementation status.
