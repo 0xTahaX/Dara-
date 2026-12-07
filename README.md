@@ -1,10 +1,10 @@
 # Dara
 
-Dara is a Persian-first, RTL personal finance web app. The repository contains the Phase 0 setup, Phase 1 design system, and Phase 2 app shell; real product workflows and financial features are not implemented yet.
+Dara is a Persian-first, RTL personal finance web app. The repository contains the Phase 0 setup, Phase 1 design system, Phase 2 app shell, and Phase 3 mock-only dashboard, transaction history, and accounts views.
 
 ## Stack
 
-Next.js App Router, React, strict TypeScript, Tailwind CSS v4, shadcn/ui, Radix UI, next-themes, Vazirmatn, Zod, React Hook Form, date-fns-jalali, Vitest, Playwright, ESLint, and Prettier. Deployment is planned for Vercel; Supabase is out of scope for the app shell.
+Next.js App Router, React, strict TypeScript, Tailwind CSS v4, shadcn/ui, Radix UI, next-themes, Vazirmatn, Zod, React Hook Form, Recharts, Sonner, date-fns-jalali, Vitest, Playwright, ESLint, and Prettier. Deployment is planned for Vercel; the Phase 3 finance pages use mock data only, with no database, authentication, or persistence.
 
 ## Run locally
 
@@ -29,7 +29,7 @@ Design tokens live in `src/app/globals.css` as Tailwind v4 theme variables and C
 
 ## App shell
 
-The app shell wraps the 11 placeholder routes in the `(app)` route group. `/` redirects to `/dashboard` until authentication gates it in Phase 7. The mobile menu, active navigation state, topbar, and page states are part of the shell; page-specific product UI is deferred to Phases 3 and 4.
+The app shell wraps the product routes in the `(app)` route group. `/` redirects to `/dashboard` until authentication gates it in Phase 7. The mobile menu, active navigation state, topbar, and shared loading/error states are part of the shell. Dashboard, transactions, and accounts were implemented in Phase 3 against mock repositories; remaining product UI is scheduled for later phases.
 
 - `src/app/(app)/layout.tsx` — shared app shell layout and route-group boundary.
 - `src/components/layout` — sidebar, topbar, responsive shell, and shared placeholder page.
@@ -37,15 +37,19 @@ The app shell wraps the 11 placeholder routes in the `(app)` route group. `/` re
 - `src/lib/mock/current-user.ts` — clearly marked placeholder user identity, to be replaced in Phase 7.
 - `src/app/(app)/loading.tsx` and `error.tsx` — shell loading and recovery states; `src/app/not-found.tsx` — Persian 404.
 
-Search, notifications, and logout are visual placeholders only. No authentication or financial behavior is implemented.
+Search, notifications, logout, and create/transfer submissions are UI-only. Phase 3 calculations and filters operate on invented in-memory sample data; there is no real financial data, authentication, database, or persistence.
+
+### Mock data layer
+
+Accounts, categories, and transactions are read through domain repository interfaces backed by in-memory mock implementations. Selectors calculate IRT integer totals, exclude void entries, and treat transfers separately from income and expenses. Replace the mock repositories with the planned Supabase implementation in Phase 8; Phase 3 forms deliberately do not persist.
 
 ## Structure
 
 - `src/app` — App Router layouts, styles, and routes.
 - `src/components/ui` — shadcn-style primitives (form controls, overlays, cards, and more).
 - `src/components/dara` — reusable Dara presentation components and the design-system showcase.
-- `src/components/layout` — shared app shell and placeholder page components.
-- `src/features` — future product domains.
+- `src/components/layout` — shared app shell; unimplemented routes retain placeholder page components.
+- `src/features` — feature domains, including the Phase 3 mock finance data layer.
 - `src/lib/format` — Persian number, Toman, and Jalali date display helpers; `src/lib/money` is reserved for Phase 5.
 - `tests/unit` and `tests/e2e` — Vitest and Playwright tests.
 - `docs/PRODUCT.md` — source product specification; `PROJECT_STATUS.md` tracks implementation status.

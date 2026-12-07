@@ -1,0 +1,237 @@
+"use client";
+
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Controller, useForm, useWatch } from "react-hook-form";
+import { z } from "zod";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import type { Account } from "@/features/accounts/types";
+import type { Category } from "@/features/categories/types";
+import { normalizeJalaliDateKey } from "@/lib/format/dates";
+
+const transactionFormSchema = z.object({
+  description: z.string().trim().min(2, "شرح کوتاه‌تری وارد کنید."),
+  type: z.enum(["income", "expense"]),
+  amount: z
+    .number()
+    .int("مبلغ باید عدد صحیح باشد.")
+    .positive("مبلغ باید بیشتر از صفر باشد."),
+  jalaliDate: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "تاریخ شمسی را با قالب ۱۴۰۵-۰۹-۱۶ وارد کنید.")
+    .refine((value) => {
+      const [, month, day] = value.split("-").map(Number);
+      return month >= 1 && month <= 12 && day >= 1 && day <= 31;
+    }, "روز یا ماه واردشده معتبر نیست."),
+  categoryId: z.string().min(1, "دسته‌بندی را انتخاب کنید."),
+  accountId: z.string().min(1, "حساب را انتخاب کنید."),
+});
+
+type TransactionFormValues = z.infer<typeof transactionFormSchema>;
+
+// Collects a valid mock transaction request and deliberately does not persist it.
+export function NewTransactionDialog({
+  accounts,
+  categories,
+}: {
+  accounts: Account[];
+  categories: Category[];
+}) {
+  const form = useForm<TransactionFormValues>({
+    resolver: zodResolver(transactionFormSchema),
+    defaultValues: {
+      description: "",
+      type: "expense",
+      amount: undefined,
+      jalaliDate: "",
+      categoryId: "",
+      accountId: "",
+    },
+  });
+  const type = useWatch({ control: form.control, name: "type" });
+  const visibleCategories = categories.filter(
+    (category) => category.type === type,
+  );
+
+  const onSubmit = form.handleSubmit(() => {
+    toast.info("نمایشی: ذخیره نشد", {
+      description:
+        "این نسخه فقط برای پیش‌نمایش فرم است و اطلاعات را نگه نمی‌دارد.",
+    });
+    form.reset();
+  });
+
+  return (
+    <Dialog>
+      <DialogTrigger asChild>
+        <Button type="button">ثبت تراکنش جدید</Button>
+      </DialogTrigger>
+      <DialogContent className="max-h-[90dvh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>ثبت تراکنش جدید</DialogTitle>
+          <DialogDescription>
+            فرم نمونه است؛ با ثبت، اطلاعات ذخیره نخواهد شد.
+          </DialogDescription>
+        </DialogHeader>
+        <form onSubmit={onSubmit} className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="transaction-description">شرح</Label>
+            <Input
+              id="transaction-description"
+              {...form.register("description")}
+            />
+            {form.formState.errors.description && (
+              <p className="text-caption text-danger" role="alert">
+                {form.formState.errors.description.message}
+              </p>
+            )}
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label>نوع تراکنش</Label>
+              <Controller
+                control={form.control}
+                name="type"
+                render={({ field }) => (
+                  <Select
+                    value={field.value}
+                    onValueChange={(value) => {
+                      field.onChange(value);
+                      form.setValue("categoryId", "");
+                    }}
+                  >
+                    <SelectTrigger aria-label="نوع تراکنش">
+                      <SelectValue placeholder="انتخاب نوع" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="income">درآمد</SelectItem>
+                      <SelectItem value="expense">هزینه</SelectItem>
+                    </SelectContent>
+                  </Select>
+                )}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="transaction-amount">مبلغ (تومان)</Label>
+              <Input
+                id="transaction-amount"
+                type="number"
+                min="1"
+                step="1"
+                inputMode="numeric"
+                {...form.register("amount", { valueAsNumber: true })}
+              />
+              {form.formState.errors.amount && (
+                <p className="text-caption text-danger" role="alert">
+                  {form.formState.errors.amount.message}
+                </p>
+              )}
+            </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label>دسته‌بندی</Label>
+              <Controller
+                control={form.control}
+                name="categoryId"
+                render={({ field }) => (
+                  <Select value={field.value} onValueChange={field.onChange}>
+                    <SelectTrigger aria-label="دسته‌بندی">
+                      <SelectValue placeholder="انتخاب دسته‌بندی" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {visibleCategories.map((category) => (
+                        <SelectItem key={category.id} value={category.id}>
+                          {category.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              />
+              {form.formState.errors.categoryId && (
+                <p className="text-caption text-danger" role="alert">
+                  {form.formState.errors.categoryId.message}
+                </p>
+              )}
+            </div>
+            <div className="space-y-2">
+              <Label>حساب</Label>
+              <Controller
+                control={form.control}
+                name="accountId"
+                render={({ field }) => (
+                  <Select value={field.value} onValueChange={field.onChange}>
+                    <SelectTrigger aria-label="حساب">
+                      <SelectValue placeholder="انتخاب حساب" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {accounts.map((account) => (
+                        <SelectItem key={account.id} value={account.id}>
+                          {account.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              />
+              {form.formState.errors.accountId && (
+                <p className="text-caption text-danger" role="alert">
+                  {form.formState.errors.accountId.message}
+                </p>
+              )}
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="transaction-jalali-date">تاریخ شمسی</Label>
+            <Input
+              id="transaction-jalali-date"
+              placeholder="۱۴۰۵-۰۹-۱۶"
+              inputMode="numeric"
+              {...form.register("jalaliDate", {
+                onChange: (event) => {
+                  form.setValue(
+                    "jalaliDate",
+                    normalizeJalaliDateKey(event.target.value),
+                  );
+                },
+              })}
+            />
+            {form.formState.errors.jalaliDate && (
+              <p className="text-caption text-danger" role="alert">
+                {form.formState.errors.jalaliDate.message}
+              </p>
+            )}
+          </div>
+
+          <DialogFooter>
+            <Button type="submit" disabled={form.formState.isSubmitting}>
+              ثبت نمایشی
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
