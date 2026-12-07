@@ -1,0 +1,123 @@
+"use client";
+
+import Link from "next/link";
+import { Bell, LogOut, Menu, Search, UserRound } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Input } from "@/components/ui/input";
+import { ThemeToggle } from "@/components/dara";
+import { currentUser } from "@/lib/mock/current-user";
+import { getNavigationHref } from "@/config/navigation";
+
+// Keeps global, display-only controls in the app header.
+export function Topbar({ onMenuClick }: { onMenuClick: () => void }) {
+  const profileHref = getNavigationHref("profile");
+
+  return (
+    <header className="border-border bg-background/90 sticky top-0 z-30 flex h-16 items-center gap-2 border-b px-3 backdrop-blur sm:gap-3 sm:px-6">
+      <Button
+        type="button"
+        variant="outline"
+        size="icon"
+        aria-label="باز کردن منوی اصلی"
+        className="shrink-0 lg:hidden"
+        onClick={onMenuClick}
+      >
+        <Menu className="size-[18px]" aria-hidden="true" />
+      </Button>
+
+      <div className="relative max-w-md min-w-0 flex-1">
+        <label htmlFor="global-search" className="sr-only">
+          جستجوی سراسری
+        </label>
+        <Search
+          className="text-muted-foreground pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2"
+          aria-hidden="true"
+        />
+        <Input
+          id="global-search"
+          type="search"
+          placeholder="جستجو در دارا..."
+          className="bg-card h-10 rounded-full pe-9"
+        />
+      </div>
+
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        aria-label="اعلان‌ها"
+        title="اعلان‌ها"
+        className="relative shrink-0"
+      >
+        <Bell className="size-[18px]" aria-hidden="true" />
+        <span
+          className="bg-danger ring-background absolute end-2 top-2 size-2 rounded-full ring-2"
+          aria-hidden="true"
+        />
+      </Button>
+
+      <ThemeToggle />
+
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            type="button"
+            variant="ghost"
+            className="h-10 shrink-0 gap-2 rounded-full px-1.5 sm:px-2"
+            aria-label={`منوی کاربر: ${currentUser.name}`}
+          >
+            <span className="bg-primary/10 text-primary grid size-8 place-items-center rounded-full text-sm font-semibold">
+              {currentUser.initials}
+            </span>
+            <span className="hidden items-center gap-2 text-start sm:flex">
+              <span className="text-sm font-medium">{currentUser.name}</span>
+              <Badge
+                variant="neutral"
+                className="border-primary/20 bg-primary/10 text-primary"
+              >
+                {currentUser.role}
+              </Badge>
+            </span>
+            <UserRound
+              className="text-muted-foreground hidden size-4 md:block"
+              aria-hidden="true"
+            />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="min-w-48">
+          <div className="px-2 py-2 sm:hidden">
+            <p className="text-sm font-medium">{currentUser.name}</p>
+            <Badge
+              variant="neutral"
+              className="border-primary/20 bg-primary/10 text-primary mt-1"
+            >
+              {currentUser.role}
+            </Badge>
+          </div>
+          <DropdownMenuSeparator className="sm:hidden" />
+          <DropdownMenuItem asChild>
+            <Link href={profileHref}>
+              <UserRound aria-hidden="true" />
+              پروفایل
+            </Link>
+          </DropdownMenuItem>
+          {/* TODO(Phase 7): connect this menu item to sign-out. */}
+          <DropdownMenuItem>
+            <span className="flex items-center gap-2">
+              <LogOut aria-hidden="true" />
+              خروج از حساب
+            </span>
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </header>
+  );
+}
