@@ -380,7 +380,7 @@ export function DashboardClient({
                           {item.category.name}
                         </span>
                         <span className="text-caption text-muted-foreground shrink-0">
-                          {formatNumberFa(item.percentage)}٪
+                          {formatNumberFa(Math.round(item.percentage))}٪
                         </span>
                       </div>
                       <p className="text-caption text-muted-foreground break-words">

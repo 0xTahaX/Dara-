@@ -3,6 +3,7 @@ import {
   CarFront,
   Coffee,
   Coins,
+  CreditCard,
   HeartPulse,
   House,
   ShoppingBag,
@@ -19,6 +20,7 @@ const categoryIcons = {
   car: CarFront,
   heart: HeartPulse,
   coffee: Coffee,
+  "credit-card": CreditCard,
 } as const;
 
 // Gives each category a color-token icon without embedding presentation in data.

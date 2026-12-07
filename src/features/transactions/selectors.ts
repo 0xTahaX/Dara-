@@ -117,12 +117,7 @@ export function getExpenseBreakdownByCategory(
     .map(([categoryId, amount]) => {
       const category = categoryById.get(categoryId);
       if (!category) throw new Error(`Missing category: ${categoryId}`);
-      const percentage = totalAmount
-        ? Number(
-            (BigInt(amount) * 10_000n + BigInt(totalAmount) / 2n) /
-              BigInt(totalAmount),
-          ) / 100
-        : 0;
+      const percentage = totalAmount ? (amount / totalAmount) * 100 : 0;
       return { category, amount: { amount, currency }, percentage };
     })
     .sort((left, right) => right.amount.amount - left.amount.amount);

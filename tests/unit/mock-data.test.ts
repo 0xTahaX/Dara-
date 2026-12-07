@@ -14,10 +14,25 @@ describe("Phase 3 mock ledger consistency", () => {
     const accountIds = new Set(MOCK_ACCOUNTS.map(({ id }) => id));
     const categoryIds = new Set(MOCK_CATEGORIES.map(({ id }) => id));
 
-    expect(MOCK_TRANSACTIONS).toHaveLength(30);
+    expect(MOCK_TRANSACTIONS).toHaveLength(113);
     expect(
       new Set(MOCK_TRANSACTIONS.map(({ date }) => getJalaliMonthKey(date))),
-    ).toEqual(new Set(["1405-07", "1405-08", "1405-09"]));
+    ).toEqual(
+      new Set([
+        "1404-10",
+        "1404-11",
+        "1404-12",
+        "1405-01",
+        "1405-02",
+        "1405-03",
+        "1405-04",
+        "1405-05",
+        "1405-06",
+        "1405-07",
+        "1405-08",
+        "1405-09",
+      ]),
+    );
 
     for (const transaction of MOCK_TRANSACTIONS) {
       expect(Number.isSafeInteger(transaction.amount.amount)).toBe(true);

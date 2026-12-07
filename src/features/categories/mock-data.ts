@@ -58,4 +58,11 @@ export const MOCK_CATEGORIES: Category[] = [
     icon: "coffee",
     colorToken: "--chart-3",
   },
+  {
+    id: "installment",
+    name: "خرید قسطی",
+    type: "expense",
+    icon: "credit-card",
+    colorToken: "--chart-5",
+  },
 ];

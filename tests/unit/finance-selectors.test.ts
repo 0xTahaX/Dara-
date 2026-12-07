@@ -113,7 +113,7 @@ describe("integer-money selectors", () => {
     ).toEqual({ income: money(0), expense: money(0), net: money(0) });
   });
 
-  it("groups expenses and rounds percentages only for display", () => {
+  it("groups expenses without rounding percentages in the selector", () => {
     const categories = [category("food", "خوراک"), category("home", "خانه")];
     const result = getExpenseBreakdownByCategory(
       [
@@ -131,8 +131,8 @@ describe("integer-money selectors", () => {
 
     expect(result.total).toEqual(money(3));
     expect(result.items).toEqual([
-      { category: categories[1], amount: money(2), percentage: 66.67 },
-      { category: categories[0], amount: money(1), percentage: 33.33 },
+      { category: categories[1], amount: money(2), percentage: (2 / 3) * 100 },
+      { category: categories[0], amount: money(1), percentage: (1 / 3) * 100 },
     ]);
     expect(
       getExpenseBreakdownByCategory([], categories, {
