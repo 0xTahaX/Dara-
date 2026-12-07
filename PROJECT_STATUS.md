@@ -1,12 +1,18 @@
 # Project status
 
-Statuses: Not started / Partial / Implemented & tested / Needs config / Not started / Known issue.
+Statuses: Not started / Partial / Implemented & tested / Needs config / Deferred / Known issue.
 
 | Feature                                                                                | Status               |
 | -------------------------------------------------------------------------------------- | -------------------- |
 | Project setup (Phase 0 tooling and placeholder)                                        | Implemented & tested |
 | Vercel deployment                                                                      | Not started          |
-| Design system: colors, typography, RTL, theme, responsive layout, base components      | Not started          |
+| Phase 1: design tokens, dark/light themes, typography, RTL                             | Implemented & tested |
+| Phase 1: theme provider and reusable theme toggle                                      | Implemented & tested |
+| Phase 1: shadcn-style UI primitives                                                    | Implemented & tested |
+| Phase 1: reusable Dara presentation components                                         | Implemented & tested |
+| Phase 1: Persian number, Toman, and Jalali date display helpers                        | Implemented & tested |
+| Phase 1: internal design-system showcase in both themes                                | Implemented & tested |
+| Phase 12 reminder: remove or protect `/design-system` before production                | Known issue          |
 | App framework: sidebar, top bar, navigation, loading/empty/error/success states        | Not started          |
 | Dashboard: financial summary, income and expenses by period                            | Not started          |
 | Dashboard: account balances, expense trends, category breakdown                        | Not started          |
