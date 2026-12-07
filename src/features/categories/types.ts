@@ -7,7 +7,8 @@ export type CategoryIconKey =
   | "home"
   | "car"
   | "heart"
-  | "coffee";
+  | "coffee"
+  | "credit-card";
 
 export type Category = {
   id: string;
