@@ -1,6 +1,6 @@
 import type { Money } from "@/features/shared/types";
 import type { Transaction } from "@/features/transactions/types";
-import type { Account } from "./types";
+import type { Account, AccountType } from "./types";
 
 function assertMoney(money: Money) {
   if (!Number.isSafeInteger(money.amount) || money.amount < 0) {
@@ -79,4 +79,35 @@ export function getTotalBalance(
   }
 
   return { amount, currency };
+}
+
+export type AccountOverview = {
+  balances: Array<{ account: Account; balance: Money }>;
+  total: Money;
+  cash: Money;
+  wallets: Money;
+  banks: Money;
+};
+
+// Derives the page-wide and per-type totals from one account ledger source.
+export function getAccountOverview(
+  accounts: readonly Account[],
+  transactions: readonly Transaction[],
+): AccountOverview {
+  const totalByType = (type: AccountType) =>
+    getTotalBalance(
+      accounts.filter((account) => account.type === type),
+      transactions,
+    );
+
+  return {
+    balances: accounts.map((account) => ({
+      account,
+      balance: getAccountBalance(account, transactions),
+    })),
+    total: getTotalBalance(accounts, transactions),
+    cash: totalByType("cash"),
+    wallets: totalByType("wallet"),
+    banks: totalByType("bank"),
+  };
 }

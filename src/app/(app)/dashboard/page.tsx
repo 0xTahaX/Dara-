@@ -1,7 +1,7 @@
 import { formatJalaliDate, getJalaliMonthKey } from "@/lib/format/dates";
 import { currentUser } from "@/lib/mock/current-user";
 import { accountsRepository } from "@/features/accounts/repository";
-import { getTotalBalance } from "@/features/accounts/selectors";
+import { getAccountOverview } from "@/features/accounts/selectors";
 import { categoriesRepository } from "@/features/categories/repository";
 import {
   getPeriodTotals,
@@ -18,6 +18,7 @@ export default async function DashboardPage() {
     transactionsRepository.list(),
     categoriesRepository.list(),
   ]);
+  const accountOverview = getAccountOverview(accounts, transactions);
   const monthKey = getJalaliMonthKey(new Date());
   const period = { startDate: `${monthKey}-01`, endDate: `${monthKey}-31` };
   const monthKeys = getRecentJalaliMonthKeys(monthKey, 12);
@@ -29,7 +30,7 @@ export default async function DashboardPage() {
     <DashboardClient
       userName={currentUser.name}
       today={formatJalaliDate(new Date(), "long")}
-      totalBalance={getTotalBalance(accounts, transactions)}
+      totalBalance={accountOverview.total}
       monthTotals={getPeriodTotals(transactions, period)}
       trend={getMonthlyTrend(transactions, monthKeys)}
       expenseBreakdown={getExpenseBreakdownByCategory(

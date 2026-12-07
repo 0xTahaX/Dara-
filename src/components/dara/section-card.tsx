@@ -20,7 +20,7 @@ export function SectionCard({
   contentClassName?: string;
 }) {
   return (
-    <Card className={cn("overflow-hidden", className)}>
+    <Card className={cn(className)}>
       <div className="border-border flex items-center justify-between gap-3 border-b px-4 py-3">
         <h2 className="text-section-title flex items-center gap-2 font-semibold">
           {Icon && <Icon className="text-primary size-4" aria-hidden="true" />}

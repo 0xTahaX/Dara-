@@ -460,7 +460,14 @@ export function AccountsPageClient({
                             amountTone,
                           )}
                         >
-                          <MoneyText value={tx.amount} />
+                          <MoneyText
+                            value={
+                              tx.type === "expense"
+                                ? { ...tx.amount, amount: -tx.amount.amount }
+                                : tx.amount
+                            }
+                            showPositiveSign={tx.type === "income"}
+                          />
                         </td>
                       </tr>
                     );
