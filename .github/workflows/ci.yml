@@ -19,5 +19,15 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       - run: pnpm typecheck
-      - run: pnpm test
+      - name: Run unit tests
+        run: |
+          if pnpm test > "$RUNNER_TEMP/vitest.log" 2>&1; then
+            cat "$RUNNER_TEMP/vitest.log"
+          else
+            cat "$RUNNER_TEMP/vitest.log"
+            tail -n 30 "$RUNNER_TEMP/vitest.log" | while IFS= read -r line; do
+              printf '::error title=Vitest output::%s\n' "$line"
+            done
+            exit 1
+          fi
       - run: pnpm build
