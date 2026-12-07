@@ -45,7 +45,7 @@ export function Topbar({ onMenuClick }: { onMenuClick: () => void }) {
           id="global-search"
           type="search"
           placeholder="جستجو در دارا..."
-          className="bg-card h-10 rounded-full pe-9"
+          className="bg-card h-10 rounded-full ps-10"
         />
       </div>
 
