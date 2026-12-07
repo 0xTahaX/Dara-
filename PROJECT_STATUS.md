@@ -66,3 +66,4 @@ Statuses: Not started / Partial / Implemented & tested / Implemented but not ful
 - Create-transaction, add-account, and transfer controls validate input and show explicit mock-only notices; they do not save records.
 - The savings-goal card and insight text are static presentation examples, not calculated advice. Filters and charts operate only on the bundled mock ledger.
 - Known limitation: there is no live financial data, server mutation, account sync, or persistence. The app loading/error boundary is shared at the app route-group level; empty states are handled by each feature view.
+- Phase 3 review fixes: financial values no longer truncate and now use isolated LTR digits with an explicit minus sign; Jalali chart years render without grouping; transaction date headers stay on one line. Shared account overview totals are covered by repository-backed reconciliation tests.

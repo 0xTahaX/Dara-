@@ -49,7 +49,7 @@ import type {
 import type { Transaction } from "@/features/transactions/types";
 import { formatNumberFa } from "@/lib/format/numbers";
 import { formatToman } from "@/lib/format/numbers";
-import { formatJalaliDate } from "@/lib/format/dates";
+import { formatJalaliDate, formatJalaliYear } from "@/lib/format/dates";
 import { cn } from "@/lib/utils";
 
 type PeriodOption = "1" | "3" | "6" | "12";
@@ -82,12 +82,10 @@ function RecentTransaction({
       : transaction.type === "expense"
         ? "text-danger"
         : "text-info";
-  const sign =
-    transaction.type === "income"
-      ? "+"
-      : transaction.type === "expense"
-        ? "−"
-        : "";
+  const displayAmount =
+    transaction.type === "expense"
+      ? { ...transaction.amount, amount: -transaction.amount.amount }
+      : transaction.amount;
 
   return (
     <li className="border-border flex min-w-0 items-center gap-3 border-b py-3 last:border-0 last:pb-0">
@@ -111,8 +109,10 @@ function RecentTransaction({
         </p>
       </div>
       <p className={cn("text-caption shrink-0 font-semibold", color)} dir="rtl">
-        {sign}
-        <MoneyText value={transaction.amount} />
+        <MoneyText
+          value={displayAmount}
+          showPositiveSign={transaction.type === "income"}
+        />
       </p>
     </li>
   );
@@ -120,7 +120,7 @@ function RecentTransaction({
 
 function monthLabel(month: string) {
   const [year, monthNumber] = month.split("-");
-  return `${formatNumberFa(Number(monthNumber))}/${formatNumberFa(Number(year))}`;
+  return `${formatNumberFa(Number(monthNumber))}/${formatJalaliYear(year)}`;
 }
 
 // Shows page-level summary, trends, expense mix, and clearly labeled mock cards.
@@ -383,7 +383,7 @@ export function DashboardClient({
                           {formatNumberFa(item.percentage)}٪
                         </span>
                       </div>
-                      <p className="text-caption text-muted-foreground truncate">
+                      <p className="text-caption text-muted-foreground break-words">
                         <MoneyText value={item.amount} />
                       </p>
                     </div>

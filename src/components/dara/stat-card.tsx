@@ -33,14 +33,14 @@ export function StatCard({
   return (
     <Card
       className={cn(
-        "relative flex min-h-36 flex-col justify-between overflow-hidden p-4",
+        "relative flex min-h-36 flex-col justify-between p-4",
         className,
       )}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-caption text-muted-foreground">{title}</p>
-          <p className="text-stat text-foreground font-financial mt-2 truncate font-bold">
+          <p className="text-foreground mt-2 max-w-full text-[clamp(1rem,2.2vw,1.75rem)] leading-tight font-bold break-words">
             {value}
           </p>
           {unit && (

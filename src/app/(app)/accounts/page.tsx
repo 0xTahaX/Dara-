@@ -1,9 +1,5 @@
 import { accountsRepository } from "@/features/accounts/repository";
-import {
-  getAccountBalance,
-  getTotalBalance,
-} from "@/features/accounts/selectors";
-import type { AccountType } from "@/features/accounts/types";
+import { getAccountOverview } from "@/features/accounts/selectors";
 import { transactionsRepository } from "@/features/transactions/repository";
 import { AccountsPageClient } from "@/features/accounts/accounts-page-client";
 import { getJalaliDateKey } from "@/lib/format/dates";
@@ -13,15 +9,7 @@ export default async function AccountsPage() {
     accountsRepository.list(),
     transactionsRepository.list(),
   ]);
-  const accountSummaries = accounts.map((account) => ({
-    account,
-    balance: getAccountBalance(account, transactions),
-  }));
-  const sumType = (type: AccountType) =>
-    getTotalBalance(
-      accounts.filter((account) => account.type === type),
-      transactions,
-    );
+  const overview = getAccountOverview(accounts, transactions);
   const recentMovements = [...transactions]
     .sort((left, right) =>
       getJalaliDateKey(right.date).localeCompare(getJalaliDateKey(left.date)),
@@ -30,14 +18,14 @@ export default async function AccountsPage() {
 
   return (
     <AccountsPageClient
-      accounts={accountSummaries}
+      accounts={overview.balances}
       transactions={transactions}
       recentMovements={recentMovements}
       summary={{
-        total: getTotalBalance(accounts, transactions),
-        cash: sumType("cash"),
-        wallets: sumType("wallet"),
-        banks: sumType("bank"),
+        total: overview.total,
+        cash: overview.cash,
+        wallets: overview.wallets,
+        banks: overview.banks,
       }}
     />
   );

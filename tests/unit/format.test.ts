@@ -1,5 +1,8 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { formatJalaliDate } from "@/lib/format/dates";
+import { MoneyText } from "@/features/shared/money-text";
+import { formatJalaliDate, formatJalaliYear } from "@/lib/format/dates";
 import { formatNumberFa, formatToman } from "@/lib/format/numbers";
 
 describe("Persian display formatters", () => {
@@ -16,12 +19,31 @@ describe("Persian display formatters", () => {
     );
   });
 
-  it("appends the toman unit without modifying the value", () => {
+  it("formats positive, zero, and negative Toman values with an LTR minus sign", () => {
+    expect(formatToman(8_000_000)).toBe("۸٬۰۰۰٬۰۰۰ تومان");
+    expect(formatToman(0)).toBe("۰ تومان");
+    expect(formatToman(-8_000_000)).toBe("−۸٬۰۰۰٬۰۰۰ تومان");
+
+    const markup = renderToStaticMarkup(
+      createElement(MoneyText, {
+        value: { amount: -8_000_000, currency: "IRT" },
+      }),
+    );
+    expect(markup).toContain('<bdi dir="ltr"');
+    expect(markup).toContain("−۸٬۰۰۰٬۰۰۰");
+  });
+
+  it("appends the toman unit without modifying a positive value", () => {
     expect(formatToman("2500000")).toBe("۲٬۵۰۰٬۰۰۰ تومان");
   });
 
   it("formats a Gregorian Date in the Jalali calendar", () => {
     expect(formatJalaliDate(new Date(2024, 2, 20), "short")).toBe("۱۴۰۳/۰۱/۰۱");
+  });
+
+  it("formats Jalali years without thousands separators", () => {
+    expect(formatJalaliYear(1405)).toBe("۱۴۰۵");
+    expect(formatJalaliYear("1405")).not.toMatch(/[٬,]/);
   });
 
   it("rejects unsafe integer numbers instead of showing rounded values", () => {

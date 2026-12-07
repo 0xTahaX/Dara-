@@ -396,7 +396,9 @@ export function TransactionsPageClient({
                       <TableHead>نوع</TableHead>
                       <TableHead>حساب</TableHead>
                       <TableHead>مبلغ</TableHead>
-                      <TableHead>تاریخ شمسی</TableHead>
+                      <TableHead className="whitespace-nowrap">
+                        تاریخ شمسی
+                      </TableHead>
                       <TableHead className="w-12">
                         <span className="sr-only">گزینه‌ها</span>
                       </TableHead>
@@ -450,12 +452,17 @@ export function TransactionsPageClient({
                               amountTone(transaction.type),
                             )}
                           >
-                            {transaction.type === "income"
-                              ? "+"
-                              : transaction.type === "expense"
-                                ? "−"
-                                : ""}
-                            <MoneyText value={transaction.amount} />
+                            <MoneyText
+                              value={
+                                transaction.type === "expense"
+                                  ? {
+                                      ...transaction.amount,
+                                      amount: -transaction.amount.amount,
+                                    }
+                                  : transaction.amount
+                              }
+                              showPositiveSign={transaction.type === "income"}
+                            />
                           </TableCell>
                           <TableCell className="text-caption whitespace-nowrap">
                             {formatJalaliDate(transaction.date, "short")}
@@ -511,12 +518,17 @@ export function TransactionsPageClient({
                           )}
                           dir="rtl"
                         >
-                          {transaction.type === "income"
-                            ? "+"
-                            : transaction.type === "expense"
-                              ? "−"
-                              : ""}
-                          <MoneyText value={transaction.amount} />
+                          <MoneyText
+                            value={
+                              transaction.type === "expense"
+                                ? {
+                                    ...transaction.amount,
+                                    amount: -transaction.amount.amount,
+                                  }
+                                : transaction.amount
+                            }
+                            showPositiveSign={transaction.type === "income"}
+                          />
                         </p>
                         {typeBadge(transaction.type)}
                       </div>

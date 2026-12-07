@@ -12,6 +12,15 @@ const datePatterns: Record<JalaliDateStyle, string> = {
 
 const faDigits = "۰۱۲۳۴۵۶۷۸۹";
 
+// Localizes Jalali year digits without adding numeric group separators.
+export function formatJalaliYear(value: number | string): string {
+  const year = String(value);
+  if (!/^\d{4}$/.test(year)) {
+    throw new RangeError("Jalali year must contain four digits.");
+  }
+  return year.replace(/\d/g, (digit) => faDigits[Number(digit)]);
+}
+
 // Formats Gregorian Date inputs using the Jalali calendar and Persian numerals.
 export function formatJalaliDate(
   value: DateInput,
