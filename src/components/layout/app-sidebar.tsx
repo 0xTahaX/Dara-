@@ -8,7 +8,7 @@ import { SidebarNavigation } from "./sidebar-navigation";
 export function AppSidebar({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="border-border flex h-20 shrink-0 items-center border-b px-6">
+      <div className="border-border flex h-16 shrink-0 items-center border-b px-6">
         <Logo className="text-2xl" />
       </div>
       <SidebarNavigation onNavigate={onNavigate} />

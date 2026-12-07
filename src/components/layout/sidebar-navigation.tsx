@@ -12,9 +12,9 @@ export function SidebarNavigation({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <nav
       aria-label="ناوبری اصلی"
-      className="min-h-0 flex-1 overflow-y-auto px-3 py-4"
+      className="min-h-0 flex-1 scrollbar-thin overflow-y-auto px-3 py-3"
     >
-      <ul className="space-y-1">
+      <ul className="space-y-0.5">
         {NAVIGATION_ITEMS.map(({ id, label, href, icon: Icon }) => {
           const isActive = pathname === href || pathname.startsWith(`${href}/`);
 
@@ -25,7 +25,7 @@ export function SidebarNavigation({ onNavigate }: { onNavigate?: () => void }) {
                 aria-current={isActive ? "page" : undefined}
                 onClick={onNavigate}
                 className={cn(
-                  "focus-visible:ring-ring focus-visible:ring-offset-card flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none",
+                  "focus-visible:ring-ring focus-visible:ring-offset-card flex min-h-10 items-center gap-3 rounded-xl px-3 py-1.5 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none",
                   isActive
                     ? "bg-primary text-primary-foreground shadow-sm"
                     : "text-muted-foreground hover:bg-muted hover:text-foreground",

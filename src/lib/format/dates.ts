@@ -26,3 +26,23 @@ export function formatJalaliDate(
     (digit) => faDigits[Number(digit)],
   );
 }
+
+// Returns a sortable Latin-digit Jalali date key for filters and selectors.
+export function getJalaliDateKey(value: DateInput): string {
+  return formatJalaliDate(value, "short")
+    .replace(/[۰-۹]/g, (digit) => String(faDigits.indexOf(digit)))
+    .replaceAll("/", "-");
+}
+
+export function getJalaliMonthKey(value: DateInput): string {
+  return getJalaliDateKey(value).slice(0, 7);
+}
+
+export function normalizeJalaliDateKey(value: string): string {
+  return value
+    .trim()
+    .replace(/[۰-۹]/g, (digit) => String(faDigits.indexOf(digit)))
+    .replace(/[/.]/g, "-")
+    .replace(/[^\d-]/g, "")
+    .slice(0, 10);
+}
