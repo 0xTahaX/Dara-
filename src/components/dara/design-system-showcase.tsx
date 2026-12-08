@@ -20,7 +20,10 @@ import {
   ErrorState,
   GlowCard,
   LoadingState,
+  JalaliDatePicker,
+  JalaliDateRangePicker,
   Logo,
+  MoneyInput,
   PageHeader,
   SectionCard,
   StatCard,
@@ -82,6 +85,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui";
 import { formatToman } from "@/lib/format/numbers";
+import type { IsoDateRange } from "@/lib/format/jalali-date";
 import { cn } from "@/lib/utils";
 
 const tokenSwatches = [
@@ -165,6 +169,9 @@ function MiniTrend() {
 function FormSamples() {
   const [checked, setChecked] = useState(true);
   const [enabled, setEnabled] = useState(true);
+  const [date, setDate] = useState<string | undefined>();
+  const [dateRange, setDateRange] = useState<IsoDateRange>({});
+  const [money, setMoney] = useState<number | bigint | undefined>(50000);
 
   return (
     <SectionCard title="فرم‌ها و کنترل‌ها" icon={Search}>
@@ -184,6 +191,33 @@ function FormSamples() {
               <SelectItem value="other">گزینهٔ دیگر</SelectItem>
             </SelectContent>
           </Select>
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="sample-money">مبلغ نمونه</Label>
+          <MoneyInput
+            id="sample-money"
+            value={money}
+            onChange={(value) => setMoney(value ?? undefined)}
+            helperAmount
+          />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="sample-date">تاریخ نمونه</Label>
+          <JalaliDatePicker
+            id="sample-date"
+            value={date}
+            onChange={setDate}
+            optional
+            label="انتخاب تاریخ نمونه"
+          />
+        </div>
+        <div className="space-y-2 sm:col-span-2">
+          <Label htmlFor="sample-date-range">بازهٔ تاریخ نمونه</Label>
+          <JalaliDateRangePicker
+            id="sample-date-range"
+            value={dateRange}
+            onChange={setDateRange}
+          />
         </div>
         <div className="space-y-2 sm:col-span-2">
           <Label htmlFor="sample-note">یادداشت</Label>

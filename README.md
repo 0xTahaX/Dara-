@@ -25,7 +25,7 @@ pnpm dev
 
 ## Design system
 
-Design tokens live in `src/app/globals.css` as Tailwind v4 theme variables and CSS variables for both dark and light themes. `next-themes` persists the selected class-based theme; dark is the default. Base shadcn-style primitives live in `src/components/ui`, reusable Dara components live in `src/components/dara`, and display-only Persian/Jalali formatters live in `src/lib/format`. Visit `/design-system` to review the internal showcase; remove or protect this route before production.
+Design tokens live in `src/app/globals.css` as Tailwind v4 theme variables and CSS variables for both dark and light themes. `next-themes` persists the selected class-based theme; dark is the default. Base shadcn-style primitives live in `src/components/ui`, reusable Dara components live in `src/components/dara`, and display-only Persian/Jalali formatters live in `src/lib/format`. `JalaliDatePicker`, `JalaliDateRangePicker`, and `MoneyInput` are in `src/components/dara`; their pure helpers live in `src/lib/format`. Date pickers display Jalali dates but accept and emit date-only ISO Gregorian strings (`YYYY-MM-DD`); never store Jalali-formatted display values in forms or records. The Jalali calendar grid is built with the installed `date-fns-jalali` package because `react-day-picker` is not installed. Visit `/design-system` to try the controls and review the showcase; remove or protect this route before production.
 
 ## App shell
 

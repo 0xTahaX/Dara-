@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import {
   Award,
@@ -26,6 +26,7 @@ import {
 } from "@/components/ui/chart";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   Dialog,
   DialogContent,
@@ -35,11 +36,12 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import {
   EmptyState,
+  JalaliDatePicker,
+  MoneyInput,
   PageHeader,
   SectionCard,
   StatCard,
@@ -54,28 +56,27 @@ import {
   getOverallGoalProgress,
   getTotalSavedThisMonth,
 } from "@/features/goals/selectors";
-import { formatJalaliDate, normalizeJalaliDateKey } from "@/lib/format/dates";
+import { formatJalaliDate } from "@/lib/format/dates";
+import { addIsoDays, isIsoDate } from "@/lib/format/jalali-date";
 import { formatNumberFa } from "@/lib/format/numbers";
+import { integerAmountSchema } from "@/lib/validation/amount";
+
+const amountSchema = integerAmountSchema({
+  requiredMessage: "مبلغ هدف را وارد کنید.",
+  positiveMessage: "مبلغ هدف باید بیشتر از صفر باشد.",
+});
+const isoDateSchema = (message: string) =>
+  z
+    .string()
+    .optional()
+    .refine((value) => Boolean(value && isIsoDate(value)), message);
 
 const goalSchema = z
   .object({
     title: z.string().trim().min(1, "عنوان هدف را وارد کنید."),
-    targetAmount: z.coerce
-      .number()
-      .int("مبلغ باید عدد صحیح باشد.")
-      .positive("مبلغ هدف باید بیشتر از صفر باشد."),
-    startDate: z
-      .string()
-      .regex(
-        /^\d{4}-\d{2}-\d{2}$/,
-        "تاریخ شروع را با قالب ۱۴۰۵-۰۱-۰۱ وارد کنید.",
-      ),
-    dueDate: z
-      .string()
-      .regex(
-        /^\d{4}-\d{2}-\d{2}$/,
-        "تاریخ پایان را با قالب ۱۴۰۵-۰۱-۰۱ وارد کنید.",
-      ),
+    targetAmount: amountSchema,
+    startDate: isoDateSchema("تاریخ شروع را انتخاب کنید."),
+    dueDate: isoDateSchema("تاریخ پایان را انتخاب کنید."),
   })
   .superRefine((values, context) => {
     if (
@@ -124,6 +125,7 @@ function GoalCreateDialog() {
     form.reset();
     setOpen(false);
   });
+  const startDate = useWatch({ control: form.control, name: "startDate" });
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -155,61 +157,76 @@ function GoalCreateDialog() {
             )}
           </div>
           <div className="space-y-2">
-            <Label htmlFor="goal-target">مبلغ هدف (تومان)</Label>
-            <Input
-              id="goal-target"
-              type="number"
-              min="1"
-              step="1"
-              inputMode="numeric"
-              {...form.register("targetAmount", { valueAsNumber: true })}
+            <Label htmlFor="goal-target">مبلغ هدف</Label>
+            <Controller
+              control={form.control}
+              name="targetAmount"
+              render={({ field, fieldState, formState }) => (
+                <MoneyInput
+                  id="goal-target"
+                  value={field.value}
+                  onChange={field.onChange}
+                  onBlur={field.onBlur}
+                  placeholder="مبلغ را وارد کنید"
+                  helperAmount
+                  error={
+                    fieldState.isTouched || formState.isSubmitted
+                      ? fieldState.error?.message
+                      : undefined
+                  }
+                />
+              )}
             />
-            {form.formState.errors.targetAmount && (
-              <p role="alert" className="text-danger text-caption">
-                {form.formState.errors.targetAmount.message}
-              </p>
-            )}
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="goal-start">تاریخ شروع شمسی</Label>
-              <Input
-                id="goal-start"
-                inputMode="numeric"
-                placeholder="۱۴۰۵-۰۱-۰۱"
-                {...form.register("startDate", {
-                  onChange: (event) =>
-                    form.setValue(
-                      "startDate",
-                      normalizeJalaliDateKey(event.target.value),
-                    ),
-                })}
+              <Label htmlFor="goal-start">تاریخ شروع</Label>
+              <Controller
+                control={form.control}
+                name="startDate"
+                render={({ field, fieldState, formState }) => (
+                  <JalaliDatePicker
+                    id="goal-start"
+                    value={field.value}
+                    onChange={(value) => {
+                      field.onChange(value);
+                      field.onBlur();
+                    }}
+                    placeholder="انتخاب تاریخ شروع"
+                    label="تاریخ شروع هدف"
+                    error={
+                      fieldState.isTouched || formState.isSubmitted
+                        ? fieldState.error?.message
+                        : undefined
+                    }
+                  />
+                )}
               />
-              {form.formState.errors.startDate && (
-                <p role="alert" className="text-danger text-caption">
-                  {form.formState.errors.startDate.message}
-                </p>
-              )}
             </div>
             <div className="space-y-2">
-              <Label htmlFor="goal-due">تاریخ پایان شمسی</Label>
-              <Input
-                id="goal-due"
-                inputMode="numeric"
-                placeholder="۱۴۰۵-۰۲-۰۱"
-                {...form.register("dueDate", {
-                  onChange: (event) =>
-                    form.setValue(
-                      "dueDate",
-                      normalizeJalaliDateKey(event.target.value),
-                    ),
-                })}
+              <Label htmlFor="goal-due">تاریخ پایان</Label>
+              <Controller
+                control={form.control}
+                name="dueDate"
+                render={({ field, fieldState, formState }) => (
+                  <JalaliDatePicker
+                    id="goal-due"
+                    value={field.value}
+                    onChange={(value) => {
+                      field.onChange(value);
+                      field.onBlur();
+                    }}
+                    placeholder="انتخاب تاریخ پایان"
+                    label="تاریخ پایان هدف"
+                    min={startDate ? addIsoDays(startDate, 1) : undefined}
+                    error={
+                      fieldState.isTouched || formState.isSubmitted
+                        ? fieldState.error?.message
+                        : undefined
+                    }
+                  />
+                )}
               />
-              {form.formState.errors.dueDate && (
-                <p role="alert" className="text-danger text-caption">
-                  {form.formState.errors.dueDate.message}
-                </p>
-              )}
             </div>
           </div>
           <DialogFooter>

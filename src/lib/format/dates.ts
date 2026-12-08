@@ -1,5 +1,6 @@
 import { format } from "date-fns-jalali";
 import { faIR } from "date-fns-jalali/locale";
+import { parseIsoDate } from "@/lib/format/jalali-date";
 
 export type JalaliDateStyle = "short" | "medium" | "long";
 export type DateInput = Date | number | string;
@@ -26,8 +27,13 @@ export function formatJalaliDate(
   value: DateInput,
   style: JalaliDateStyle = "medium",
 ): string {
-  const date = value instanceof Date ? value : new Date(value);
-  if (Number.isNaN(date.getTime()))
+  const date =
+    value instanceof Date
+      ? value
+      : typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)
+        ? parseIsoDate(value)
+        : new Date(value);
+  if (!date || Number.isNaN(date.getTime()))
     throw new RangeError("Date value is invalid.");
 
   return format(date, datePatterns[style], { locale: faIR }).replace(

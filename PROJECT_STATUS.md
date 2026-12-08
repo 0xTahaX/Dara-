@@ -12,6 +12,7 @@ Statuses: Not started / Partial / Implemented & tested / Implemented but not ful
 | Phase 1: reusable Dara presentation components                                      | Implemented & tested             |
 | Phase 1: Persian number, Toman, and Jalali date display helpers                     | Implemented & tested             |
 | Phase 1: internal design-system showcase in both themes                             | Implemented & tested             |
+| UI controls: Jalali single/range pickers and integer Toman input                    | Implemented & tested             |
 | Phase 12 reminder: remove or protect `/design-system` before production             | Known issue                      |
 | Phase 2: app route group, shell layout, and 11 product routes                       | Implemented & tested             |
 | Phase 2: single-source RTL navigation and active route state                        | Implemented & tested             |
@@ -60,6 +61,15 @@ Statuses: Not started / Partial / Implemented & tested / Implemented but not ful
 - `src/lib/mock/current-user.ts` provides placeholder identity data until Phase 7. It is not an authenticated profile.
 - Global search, notifications, and both logout controls are UI-only and have no backend behavior.
 - The Playwright interaction tests are written but could not be run because Chromium was unavailable and its browser CDN download failed. Server-rendered checks verified all 11 routes, their active links, the root redirect, `/design-system`, and the 404 fallback.
+
+## Date and money input notes
+
+- Reusable `JalaliDatePicker`, `JalaliDateRangePicker`, and `MoneyInput` controls are showcased at `/design-system` and used in goals, installment/quick-pay, transaction creation and filters, and account transfer forms. These remain UI-only and do not introduce persistence.
+- Date values remain ISO Gregorian date-only (`YYYY-MM-DD`) in forms; Jalali conversion is display/selection-only. Pure helpers validate bounds and calculate Jalali month lengths and inclusive range presets. Date-only parsing uses local calendar fields to avoid UTC shifts.
+- The calendar uses a custom accessible grid with Saturday-first weekdays, keyboard navigation, month/year selection, min/max, optional clearing, a desktop viewport-positioned popover, and a bottom Sheet on narrow screens. `date-fns-jalali` was already installed; no dependency was added.
+- Money values are integer toman with Persian/Arabic/Latin digit parsing, grouping, stable caret adjustments, and empty values represented as `undefined`; formatted helper output preserves the complete underlying amount. No component/browser interaction test was added; behavior is covered by pure unit tests.
+- Installment selector review confirmed that overdue count is distinct from the `waiting` legend: five overdue entries coexist with zero waiting and two active plans in the fixture. Added a regression test; no selector logic change was needed.
+- Validation on 2026-12-07: `corepack pnpm format`, `corepack pnpm lint`, `corepack pnpm typecheck`, and `corepack pnpm test` passed (11 files / 40 tests). Date/money unit files also passed under `TZ=America/Los_Angeles` and date tests under `TZ=Pacific/Kiritimati`. Browser review was not run because no Playwright browser binary is installed in the workspace.
 
 ## Phase 4-A mock-data notes
 

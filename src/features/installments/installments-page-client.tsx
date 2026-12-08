@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm, useWatch } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import {
   CalendarDays,
@@ -45,6 +45,8 @@ import {
 } from "@/components/ui/select";
 import {
   EmptyState,
+  JalaliDatePicker,
+  MoneyInput,
   PageHeader,
   SectionCard,
   StatCard,
@@ -67,36 +69,40 @@ import {
   validateInstallmentPayment,
 } from "@/features/installments/selectors";
 import { MoneyText } from "@/features/shared/money-text";
-import { formatJalaliDate, normalizeJalaliDateKey } from "@/lib/format/dates";
+import { formatJalaliDate } from "@/lib/format/dates";
+import { isIsoDate } from "@/lib/format/jalali-date";
 import { formatNumberFa } from "@/lib/format/numbers";
+import { integerAmountSchema, toIntegerBigInt } from "@/lib/validation/amount";
 
 const addPlanSchema = z
   .object({
     title: z.string().trim().min(1, "عنوان خرید را وارد کنید."),
     store: z.string().trim().min(1, "نام فروشگاه را وارد کنید."),
-    totalAmount: z.coerce
-      .number()
-      .int("مبلغ باید عدد صحیح باشد.")
-      .positive("مبلغ کل باید بیشتر از صفر باشد."),
-    prepayment: z.coerce
-      .number()
-      .int("پیش‌پرداخت باید عدد صحیح باشد.")
-      .min(0, "پیش‌پرداخت نمی‌تواند منفی باشد."),
+    totalAmount: integerAmountSchema({
+      requiredMessage: "مبلغ کل را وارد کنید.",
+      positiveMessage: "مبلغ کل باید بیشتر از صفر باشد.",
+    }),
+    prepayment: integerAmountSchema({
+      allowZero: true,
+      requiredMessage: "مبلغ پیش‌پرداخت را وارد کنید.",
+      positiveMessage: "پیش‌پرداخت نمی‌تواند منفی باشد.",
+    }),
     installmentCount: z.coerce
       .number()
       .int("تعداد اقساط باید عدد صحیح باشد.")
       .positive("تعداد اقساط باید بیشتر از صفر باشد."),
-    startDate: z
-      .string()
-      .regex(
-        /^\d{4}-\d{2}-\d{2}$/,
-        "تاریخ شمسی را با قالب ۱۴۰۵-۰۱-۰۱ وارد کنید.",
-      ),
+    startDate: z.string().refine(isIsoDate, "تاریخ شروع را انتخاب کنید."),
   })
-  .refine((values) => values.prepayment <= values.totalAmount, {
-    path: ["prepayment"],
-    message: "پیش‌پرداخت نمی‌تواند از مبلغ کل بیشتر باشد.",
-  });
+  .refine(
+    (values) =>
+      values.totalAmount !== undefined &&
+      values.prepayment !== undefined &&
+      toIntegerBigInt(values.prepayment) <= toIntegerBigInt(values.totalAmount),
+    {
+      path: ["prepayment"],
+      message: "پیش‌پرداخت نمی‌تواند از مبلغ کل بیشتر باشد.",
+    },
+  );
 type AddPlanInput = z.input<typeof addPlanSchema>;
 type AddPlanValues = z.output<typeof addPlanSchema>;
 
@@ -161,6 +167,10 @@ function AddPlanDialog() {
     form.reset();
     setOpen(false);
   });
+  const watchedTotalAmount = useWatch({
+    control: form.control,
+    name: "totalAmount",
+  });
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -198,34 +208,47 @@ function AddPlanDialog() {
               )}
             </div>
             <div className="space-y-2">
-              <Label htmlFor="plan-total">مبلغ کل (تومان)</Label>
-              <Input
-                id="plan-total"
-                type="number"
-                min="1"
-                step="1"
-                {...form.register("totalAmount", { valueAsNumber: true })}
+              <Label htmlFor="plan-total">مبلغ کل</Label>
+              <Controller
+                control={form.control}
+                name="totalAmount"
+                render={({ field, fieldState, formState }) => (
+                  <MoneyInput
+                    id="plan-total"
+                    value={field.value}
+                    onChange={field.onChange}
+                    onBlur={field.onBlur}
+                    helperAmount
+                    error={
+                      fieldState.isTouched || formState.isSubmitted
+                        ? fieldState.error?.message
+                        : undefined
+                    }
+                  />
+                )}
               />
-              {form.formState.errors.totalAmount && (
-                <p role="alert" className="text-danger text-caption">
-                  {form.formState.errors.totalAmount.message}
-                </p>
-              )}
             </div>
             <div className="space-y-2">
               <Label htmlFor="plan-prepayment">پیش‌پرداخت</Label>
-              <Input
-                id="plan-prepayment"
-                type="number"
-                min="0"
-                step="1"
-                {...form.register("prepayment", { valueAsNumber: true })}
+              <Controller
+                control={form.control}
+                name="prepayment"
+                render={({ field, fieldState, formState }) => (
+                  <MoneyInput
+                    id="plan-prepayment"
+                    value={field.value}
+                    onChange={field.onChange}
+                    onBlur={field.onBlur}
+                    max={watchedTotalAmount}
+                    helperAmount
+                    error={
+                      fieldState.isTouched || formState.isSubmitted
+                        ? fieldState.error?.message
+                        : undefined
+                    }
+                  />
+                )}
               />
-              {form.formState.errors.prepayment && (
-                <p role="alert" className="text-danger text-caption">
-                  {form.formState.errors.prepayment.message}
-                </p>
-              )}
             </div>
             <div className="space-y-2">
               <Label htmlFor="plan-count">تعداد اقساط</Label>
@@ -243,24 +266,27 @@ function AddPlanDialog() {
               )}
             </div>
             <div className="space-y-2">
-              <Label htmlFor="plan-start">تاریخ شروع شمسی</Label>
-              <Input
-                id="plan-start"
-                inputMode="numeric"
-                placeholder="۱۴۰۵-۰۱-۰۱"
-                {...form.register("startDate", {
-                  onChange: (event) =>
-                    form.setValue(
-                      "startDate",
-                      normalizeJalaliDateKey(event.target.value),
-                    ),
-                })}
+              <Label htmlFor="plan-start">تاریخ شروع</Label>
+              <Controller
+                control={form.control}
+                name="startDate"
+                render={({ field, fieldState, formState }) => (
+                  <JalaliDatePicker
+                    id="plan-start"
+                    value={field.value}
+                    onChange={(value) => {
+                      if (value) field.onChange(value);
+                      field.onBlur();
+                    }}
+                    label="تاریخ شروع طرح اقساط"
+                    error={
+                      fieldState.isTouched || formState.isSubmitted
+                        ? fieldState.error?.message
+                        : undefined
+                    }
+                  />
+                )}
               />
-              {form.formState.errors.startDate && (
-                <p role="alert" className="text-danger text-caption">
-                  {form.formState.errors.startDate.message}
-                </p>
-              )}
             </div>
           </div>
           <DialogFooter>
@@ -301,10 +327,30 @@ export function InstallmentsPageClient({
       z
         .object({
           installmentId: z.string().min(1, "قسط را انتخاب کنید."),
-          amount: z.coerce
-            .number()
-            .int("مبلغ باید عدد صحیح باشد.")
-            .positive("مبلغ پرداخت باید بیشتر از صفر باشد."),
+          amount: z
+            .union([z.number().int(), z.bigint()])
+            .optional()
+            .refine(
+              (amount) => amount !== undefined,
+              "مبلغ پرداخت را وارد کنید.",
+            )
+            .refine(
+              (amount) =>
+                amount !== undefined &&
+                (typeof amount === "bigint"
+                  ? amount <= BigInt(Number.MAX_SAFE_INTEGER)
+                  : Number.isSafeInteger(amount)),
+              "مبلغ از محدودهٔ امن این نسخه بیشتر است.",
+            )
+            .refine(
+              (amount) =>
+                amount !== undefined &&
+                (typeof amount === "bigint" ? amount > 0n : amount > 0),
+              "مبلغ پرداخت باید بیشتر از صفر باشد.",
+            ),
+          paymentDate: z
+            .string()
+            .refine(isIsoDate, "تاریخ پرداخت را انتخاب کنید."),
         })
         .superRefine((values, context) => {
           const item = installments.find(
@@ -318,9 +364,11 @@ export function InstallmentsPageClient({
             });
             return;
           }
+          if (values.amount === undefined) return;
+          const amount = Number(values.amount);
           const message = validateInstallmentPayment(item, payments, {
-            paymentId: `quick-${item.id}-${values.amount}`,
-            amount: { amount: values.amount, currency: item.amount.currency },
+            paymentId: `quick-${item.id}-${amount}`,
+            amount: { amount, currency: item.amount.currency },
           });
           if (message)
             context.addIssue({ code: "custom", path: ["amount"], message });
@@ -331,12 +379,19 @@ export function InstallmentsPageClient({
   type QuickPayValues = z.output<typeof quickPaySchema>;
   const quickPayForm = useForm<QuickPayInput, unknown, QuickPayValues>({
     resolver: zodResolver(quickPaySchema),
-    defaultValues: { installmentId: "", amount: undefined },
+    defaultValues: {
+      installmentId: "",
+      amount: undefined,
+      paymentDate: today.slice(0, 10),
+    },
   });
   const selectedInstallmentId = useWatch({
     control: quickPayForm.control,
     name: "installmentId",
   });
+  const selectedInstallment = installments.find(
+    (item) => item.id === selectedInstallmentId,
+  );
   const quickPayOptions = installments.filter(
     (item) => getInstallmentRemaining(item, payments).amount > 0,
   );
@@ -668,6 +723,7 @@ export function InstallmentsPageClient({
                   onValueChange={(value) =>
                     quickPayForm.setValue("installmentId", value, {
                       shouldValidate: true,
+                      shouldTouch: true,
                     })
                   }
                 >
@@ -700,13 +756,31 @@ export function InstallmentsPageClient({
               </div>
               <div className="space-y-2">
                 <Label htmlFor="quick-pay-amount">مبلغ پرداخت (تومان)</Label>
-                <Input
-                  id="quick-pay-amount"
-                  type="number"
-                  min="1"
-                  step="1"
-                  inputMode="numeric"
-                  {...quickPayForm.register("amount")}
+                <Controller
+                  control={quickPayForm.control}
+                  name="amount"
+                  render={({ field, fieldState, formState }) => (
+                    <MoneyInput
+                      id="quick-pay-amount"
+                      value={field.value}
+                      onChange={field.onChange}
+                      onBlur={field.onBlur}
+                      max={
+                        selectedInstallment
+                          ? getInstallmentRemaining(
+                              selectedInstallment,
+                              payments,
+                            ).amount
+                          : undefined
+                      }
+                      helperAmount
+                      error={
+                        fieldState.isTouched || formState.isSubmitted
+                          ? fieldState.error?.message
+                          : undefined
+                      }
+                    />
+                  )}
                 />
                 {selectedInstallmentId && (
                   <p className="text-caption text-muted-foreground">
@@ -721,11 +795,29 @@ export function InstallmentsPageClient({
                     />
                   </p>
                 )}
-                {quickPayForm.formState.errors.amount && (
-                  <p role="alert" className="text-danger text-caption">
-                    {quickPayForm.formState.errors.amount.message}
-                  </p>
-                )}
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="quick-pay-date">تاریخ پرداخت</Label>
+                <Controller
+                  control={quickPayForm.control}
+                  name="paymentDate"
+                  render={({ field, fieldState, formState }) => (
+                    <JalaliDatePicker
+                      id="quick-pay-date"
+                      value={field.value}
+                      onChange={(value) => {
+                        if (value) field.onChange(value);
+                        field.onBlur();
+                      }}
+                      label="تاریخ نمایشی پرداخت"
+                      error={
+                        fieldState.isTouched || formState.isSubmitted
+                          ? fieldState.error?.message
+                          : undefined
+                      }
+                    />
+                  )}
+                />
               </div>
               <Button type="submit">
                 <CreditCard className="me-2 size-4" />
