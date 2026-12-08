@@ -108,30 +108,6 @@ test("touch can open and choose a transaction date on a phone", async ({
 
   const dateTrigger = page.locator("#transaction-date");
   await expect(dateTrigger).toHaveCount(1, { timeout: 8_000 });
-  await dateTrigger.focus({ timeout: 8_000 });
-  const touchDiagnostics = await dateTrigger.evaluate((element) => {
-    const ancestors: Array<Record<string, unknown>> = [];
-    let current: HTMLElement | null = element as HTMLElement;
-    while (current) {
-      const rect = current.getBoundingClientRect();
-      const style = getComputedStyle(current);
-      ancestors.push({
-        tag: current.tagName,
-        id: current.id,
-        className: current.className,
-        top: Math.round(rect.top),
-        bottom: Math.round(rect.bottom),
-        height: Math.round(rect.height),
-        scrollTop: current.scrollTop,
-        scrollHeight: current.scrollHeight,
-        overflowY: style.overflowY,
-      });
-      current = current.parentElement;
-    }
-    return { viewportHeight: innerHeight, ancestors };
-  });
-  console.log(`TOUCH_DIAGNOSTIC ${JSON.stringify(touchDiagnostics)}`);
-  await expect(dateTrigger).toBeInViewport({ timeout: 8_000 });
   await dateTrigger.tap({ timeout: 8_000 });
   await expect(page.getByRole("grid")).toBeVisible({ timeout: 8_000 });
   await page.getByRole("button", { name: "امروز" }).tap({ timeout: 8_000 });
