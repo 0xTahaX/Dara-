@@ -128,6 +128,35 @@ describe("installment selectors and rules", () => {
     ).toBe("completed");
   });
 
+  it("keeps overdue installment counts distinct from plan-status legend counts", () => {
+    const overdue = getOverdueInstallments(
+      MOCK_INSTALLMENT_PLANS,
+      MOCK_INSTALLMENTS,
+      MOCK_INSTALLMENT_PAYMENTS,
+      "2026-12-07T12:00:00",
+    );
+    const overview = getInstallmentOverview(
+      MOCK_INSTALLMENT_PLANS,
+      MOCK_INSTALLMENTS,
+      MOCK_INSTALLMENT_PAYMENTS,
+      "2026-12-07T12:00:00",
+    );
+    expect(overdue).toHaveLength(5);
+    expect(overview.counts.waiting).toBe(0);
+    expect(overview.counts.active).toBe(2);
+    expect(
+      overdue.every(
+        ({ plan }) =>
+          getPlanStatus(
+            plan,
+            MOCK_INSTALLMENTS,
+            MOCK_INSTALLMENT_PAYMENTS,
+            "2026-12-07T12:00:00",
+          ) === "active",
+      ),
+    ).toBe(true);
+  });
+
   it("does not count an unpaid due item as an account expense", async () => {
     const accounts = await accountsRepository.list();
     const transactions = MOCK_TRANSACTIONS;

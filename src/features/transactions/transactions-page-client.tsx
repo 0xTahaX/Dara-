@@ -18,7 +18,12 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { EmptyState, PageHeader, SectionCard } from "@/components/dara";
+import {
+  EmptyState,
+  JalaliDateRangePicker,
+  PageHeader,
+  SectionCard,
+} from "@/components/dara";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -49,17 +54,13 @@ import type {
   Transaction,
   TransactionType,
 } from "@/features/transactions/types";
-import {
-  formatJalaliDate,
-  getJalaliDateKey,
-  normalizeJalaliDateKey,
-} from "@/lib/format/dates";
+import { formatJalaliDate } from "@/lib/format/dates";
+import type { IsoDateRange } from "@/lib/format/jalali-date";
 import { formatNumberFa } from "@/lib/format/numbers";
 import { cn } from "@/lib/utils";
 
 type Filters = {
-  dateFrom: string;
-  dateTo: string;
+  dateRange: IsoDateRange;
   type: "all" | TransactionType;
   categoryId: string;
   accountId: string;
@@ -67,8 +68,7 @@ type Filters = {
 };
 
 const emptyFilters: Filters = {
-  dateFrom: "",
-  dateTo: "",
+  dateRange: {},
   type: "all",
   categoryId: "all",
   accountId: "all",
@@ -134,36 +134,6 @@ function transactionCategory(transaction: Transaction, categories: Category[]) {
     : categories.find((category) => category.id === transaction.categoryId);
 }
 
-function JalaliDateInput({
-  id,
-  label,
-  value,
-  onChange,
-}: {
-  id: string;
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-}) {
-  return (
-    <div className="min-w-0 space-y-1">
-      <label htmlFor={id} className="text-caption text-muted-foreground">
-        {label}
-      </label>
-      <Input
-        id={id}
-        value={value}
-        onChange={(event) =>
-          onChange(normalizeJalaliDateKey(event.target.value))
-        }
-        placeholder="۱۴۰۵-۰۹-۰۱"
-        inputMode="numeric"
-        className="bg-card"
-      />
-    </div>
-  );
-}
-
 // Filters all mock rows in the browser; it never writes back to the repository.
 export function TransactionsPageClient({
   transactions,
@@ -186,8 +156,7 @@ export function TransactionsPageClient({
     [transactions, categories, period],
   );
   const filteredTransactions = useMemo(() => {
-    const from = normalizeJalaliDateKey(filters.dateFrom);
-    const to = normalizeJalaliDateKey(filters.dateTo);
+    const { from, to } = filters.dateRange;
     const query = filters.query.trim().toLocaleLowerCase("fa-IR");
 
     return [...transactions]
@@ -211,9 +180,9 @@ export function TransactionsPageClient({
           return false;
         }
 
-        const dateKey = getJalaliDateKey(transaction.date);
-        if (/^\d{4}-\d{2}-\d{2}$/.test(from) && dateKey < from) return false;
-        if (/^\d{4}-\d{2}-\d{2}$/.test(to) && dateKey > to) return false;
+        const dateKey = transaction.date.slice(0, 10);
+        if (from && dateKey < from) return false;
+        if (to && dateKey > to) return false;
         if (query) {
           const category = transactionCategory(transaction, categories);
           const searchable = [
@@ -259,19 +228,21 @@ export function TransactionsPageClient({
         icon={Search}
         contentClassName="p-3 sm:p-4"
       >
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
-          <JalaliDateInput
-            id="filter-date-from"
-            label="از تاریخ شمسی"
-            value={filters.dateFrom}
-            onChange={(value) => updateFilter("dateFrom", value)}
-          />
-          <JalaliDateInput
-            id="filter-date-to"
-            label="تا تاریخ شمسی"
-            value={filters.dateTo}
-            onChange={(value) => updateFilter("dateTo", value)}
-          />
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
+          <div className="min-w-0 space-y-1">
+            <label
+              className="text-caption text-muted-foreground"
+              htmlFor="filter-date-range"
+            >
+              بازهٔ تاریخ
+            </label>
+            <JalaliDateRangePicker
+              id="filter-date-range"
+              value={filters.dateRange}
+              onChange={(value) => updateFilter("dateRange", value)}
+              label="بازهٔ تاریخ تراکنش‌ها"
+            />
+          </div>
           <div className="min-w-0 space-y-1">
             <label
               className="text-caption text-muted-foreground"

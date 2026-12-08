@@ -25,22 +25,18 @@ import {
 } from "@/components/ui/select";
 import type { Account } from "@/features/accounts/types";
 import type { Category } from "@/features/categories/types";
-import { normalizeJalaliDateKey } from "@/lib/format/dates";
+import { JalaliDatePicker, MoneyInput } from "@/components/dara";
+import { isIsoDate } from "@/lib/format/jalali-date";
+import { integerAmountSchema } from "@/lib/validation/amount";
 
 const transactionFormSchema = z.object({
   description: z.string().trim().min(2, "شرح کوتاه‌تری وارد کنید."),
   type: z.enum(["income", "expense"]),
-  amount: z
-    .number()
-    .int("مبلغ باید عدد صحیح باشد.")
-    .positive("مبلغ باید بیشتر از صفر باشد."),
-  jalaliDate: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, "تاریخ شمسی را با قالب ۱۴۰۵-۰۹-۱۶ وارد کنید.")
-    .refine((value) => {
-      const [, month, day] = value.split("-").map(Number);
-      return month >= 1 && month <= 12 && day >= 1 && day <= 31;
-    }, "روز یا ماه واردشده معتبر نیست."),
+  amount: integerAmountSchema({
+    requiredMessage: "مبلغ را وارد کنید.",
+    positiveMessage: "مبلغ باید بیشتر از صفر باشد.",
+  }),
+  date: z.string().refine(isIsoDate, "تاریخ تراکنش را انتخاب کنید."),
   categoryId: z.string().min(1, "دسته‌بندی را انتخاب کنید."),
   accountId: z.string().min(1, "حساب را انتخاب کنید."),
 });
@@ -61,7 +57,7 @@ export function NewTransactionDialog({
       description: "",
       type: "expense",
       amount: undefined,
-      jalaliDate: "",
+      date: "",
       categoryId: "",
       accountId: "",
     },
@@ -131,20 +127,25 @@ export function NewTransactionDialog({
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="transaction-amount">مبلغ (تومان)</Label>
-              <Input
-                id="transaction-amount"
-                type="number"
-                min="1"
-                step="1"
-                inputMode="numeric"
-                {...form.register("amount", { valueAsNumber: true })}
+              <Label htmlFor="transaction-amount">مبلغ</Label>
+              <Controller
+                control={form.control}
+                name="amount"
+                render={({ field, fieldState, formState }) => (
+                  <MoneyInput
+                    id="transaction-amount"
+                    value={field.value}
+                    onChange={field.onChange}
+                    onBlur={field.onBlur}
+                    helperAmount
+                    error={
+                      fieldState.isTouched || formState.isSubmitted
+                        ? fieldState.error?.message
+                        : undefined
+                    }
+                  />
+                )}
               />
-              {form.formState.errors.amount && (
-                <p className="text-caption text-danger" role="alert">
-                  {form.formState.errors.amount.message}
-                </p>
-              )}
             </div>
           </div>
 
@@ -204,25 +205,27 @@ export function NewTransactionDialog({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="transaction-jalali-date">تاریخ شمسی</Label>
-            <Input
-              id="transaction-jalali-date"
-              placeholder="۱۴۰۵-۰۹-۱۶"
-              inputMode="numeric"
-              {...form.register("jalaliDate", {
-                onChange: (event) => {
-                  form.setValue(
-                    "jalaliDate",
-                    normalizeJalaliDateKey(event.target.value),
-                  );
-                },
-              })}
+            <Label htmlFor="transaction-date">تاریخ تراکنش</Label>
+            <Controller
+              control={form.control}
+              name="date"
+              render={({ field, fieldState, formState }) => (
+                <JalaliDatePicker
+                  id="transaction-date"
+                  value={field.value}
+                  onChange={(value) => {
+                    if (value) field.onChange(value);
+                    field.onBlur();
+                  }}
+                  label="تاریخ تراکنش"
+                  error={
+                    fieldState.isTouched || formState.isSubmitted
+                      ? fieldState.error?.message
+                      : undefined
+                  }
+                />
+              )}
             />
-            {form.formState.errors.jalaliDate && (
-              <p className="text-caption text-danger" role="alert">
-                {form.formState.errors.jalaliDate.message}
-              </p>
-            )}
           </div>
 
           <DialogFooter>

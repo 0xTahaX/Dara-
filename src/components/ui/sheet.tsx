@@ -28,7 +28,7 @@ export function SheetContent({
   children,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
-  side?: "start" | "end";
+  side?: "start" | "end" | "bottom";
 }) {
   return (
     <DialogPrimitive.Portal>
@@ -37,7 +37,11 @@ export function SheetContent({
         data-slot="sheet-content"
         className={cn(
           "border-border bg-card text-card-foreground fixed inset-y-0 z-50 flex h-full w-[min(24rem,90vw)] flex-col gap-4 border p-6 shadow-2xl outline-none",
-          side === "start" ? "start-0 border-e" : "end-0 border-s",
+          side === "bottom"
+            ? "inset-x-0 inset-y-auto bottom-0 h-auto max-h-[92dvh] w-full rounded-t-3xl border-x-0 border-t border-b-0"
+            : side === "start"
+              ? "start-0 border-e"
+              : "end-0 border-s",
           className,
         )}
         {...props}

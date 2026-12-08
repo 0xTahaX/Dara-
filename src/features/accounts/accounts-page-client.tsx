@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm, useWatch } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import {
   ArrowLeftRight,
   Building2,
@@ -37,6 +37,7 @@ import {
 import { toast } from "sonner";
 import {
   EmptyState,
+  MoneyInput,
   PageHeader,
   SectionCard,
   StatCard,
@@ -47,15 +48,16 @@ import { MoneyText } from "@/features/shared/money-text";
 import { formatJalaliDate } from "@/lib/format/dates";
 import { formatNumberFa } from "@/lib/format/numbers";
 import { cn } from "@/lib/utils";
+import { integerAmountSchema, toIntegerBigInt } from "@/lib/validation/amount";
 
 const transferSchema = z
   .object({
     fromAccountId: z.string().min(1, "حساب مبدأ را انتخاب کنید."),
     toAccountId: z.string().min(1, "حساب مقصد را انتخاب کنید."),
-    amount: z.coerce
-      .number()
-      .int("مبلغ باید عدد صحیح باشد.")
-      .positive("مبلغ باید بیشتر از صفر باشد."),
+    amount: integerAmountSchema({
+      requiredMessage: "مبلغ انتقال را وارد کنید.",
+      positiveMessage: "مبلغ باید بیشتر از صفر باشد.",
+    }),
   })
   .refine((value) => value.fromAccountId !== value.toAccountId, {
     path: ["toAccountId"],
@@ -115,7 +117,11 @@ export function AccountsPageClient({
     const account = accounts.find(
       (item) => item.account.id === values.fromAccountId,
     );
-    if (!account || values.amount > account.balance.amount) {
+    if (
+      !account ||
+      values.amount === undefined ||
+      toIntegerBigInt(values.amount) > BigInt(account.balance.amount)
+    ) {
       transferForm.setError("amount", {
         message: "مبلغ از موجودی حساب مبدأ بیشتر است.",
       });
@@ -369,24 +375,30 @@ export function AccountsPageClient({
               </div>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="transfer-amount">مبلغ (تومان)</Label>
-              <Input
-                id="transfer-amount"
-                type="number"
-                min="1"
-                step="1"
-                inputMode="numeric"
-                {...transferForm.register("amount")}
-                placeholder="مبلغ صحیح"
+              <Label htmlFor="transfer-amount">مبلغ انتقال</Label>
+              <Controller
+                control={transferForm.control}
+                name="amount"
+                render={({ field, fieldState, formState }) => (
+                  <MoneyInput
+                    id="transfer-amount"
+                    value={field.value}
+                    onChange={field.onChange}
+                    onBlur={field.onBlur}
+                    max={source?.balance.amount}
+                    helperAmount
+                    placeholder="مبلغ را وارد کنید"
+                    error={
+                      fieldState.isTouched || formState.isSubmitted
+                        ? fieldState.error?.message
+                        : undefined
+                    }
+                  />
+                )}
               />
               {source && (
                 <p className="text-caption text-muted-foreground">
                   موجودی مبدأ: <MoneyText value={source.balance} />
-                </p>
-              )}
-              {transferForm.formState.errors.amount && (
-                <p className="text-danger text-xs">
-                  {transferForm.formState.errors.amount.message}
                 </p>
               )}
             </div>
