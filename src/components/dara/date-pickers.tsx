@@ -87,14 +87,17 @@ function shiftMonth(year: number, month: number, amount: number) {
 }
 
 function useIsMobile(breakpoint: 768 | 1024) {
-  const [mobile, setMobile] = useState(false);
+  const query = `(max-width: ${breakpoint - 1}px)`;
+  const [mobile, setMobile] = useState(
+    () => typeof window !== "undefined" && window.matchMedia(query).matches,
+  );
   useEffect(() => {
-    const media = window.matchMedia(`(max-width: ${breakpoint - 1}px)`);
+    const media = window.matchMedia(query);
     const update = () => setMobile(media.matches);
     update();
     media.addEventListener("change", update);
     return () => media.removeEventListener("change", update);
-  }, [breakpoint]);
+  }, [query]);
   return mobile;
 }
 
