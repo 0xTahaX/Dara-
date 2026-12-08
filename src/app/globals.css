@@ -19,6 +19,8 @@
   --color-foreground: var(--foreground);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
   --color-elevated: var(--elevated);
   --color-border: var(--border);
   --color-muted: var(--muted);
@@ -55,6 +57,8 @@
   --foreground: #14231b;
   --card: #ffffff;
   --card-foreground: #14231b;
+  --popover: #ffffff;
+  --popover-foreground: #14231b;
   --elevated: #ffffff;
   --border: #d9e1dc;
   --muted: #edf1ee;
@@ -87,6 +91,8 @@
   --foreground: #f5faf7;
   --card: #111111;
   --card-foreground: #f5faf7;
+  --popover: #111111;
+  --popover-foreground: #f5faf7;
   --elevated: #1c1a1b;
   --border: #29332e;
   --muted: #18211b;
@@ -115,6 +121,8 @@
   --foreground: #14231b;
   --card: #ffffff;
   --card-foreground: #14231b;
+  --popover: #ffffff;
+  --popover-foreground: #14231b;
   --elevated: #ffffff;
   --border: #d9e1dc;
   --muted: #edf1ee;
@@ -142,6 +150,8 @@
   --foreground: #f5faf7;
   --card: #111111;
   --card-foreground: #f5faf7;
+  --popover: #111111;
+  --popover-foreground: #f5faf7;
   --elevated: #1c1a1b;
   --border: #29332e;
   --muted: #18211b;

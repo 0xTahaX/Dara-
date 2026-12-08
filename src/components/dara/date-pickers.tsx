@@ -55,6 +55,23 @@ const faNumberFormatter = new Intl.NumberFormat("fa-IR", {
   useGrouping: false,
 });
 
+// Keeps only validated ISO date-only values from untrusted form state.
+function normalizeIsoDate(value: unknown): string | undefined {
+  return typeof value === "string" && isIsoDateWithinBounds(value)
+    ? value
+    : undefined;
+}
+
+// Drops invalid or missing range endpoints before they reach date formatters.
+function normalizeIsoDateRange(value: unknown): IsoDateRange {
+  if (!value || typeof value !== "object") return {};
+  const range = value as Partial<IsoDateRange>;
+  return {
+    from: normalizeIsoDate(range.from),
+    to: normalizeIsoDate(range.to),
+  };
+}
+
 function shiftMonth(year: number, month: number, amount: number) {
   const index = year * 12 + month - 1 + amount;
   return { year: Math.floor(index / 12), month: (index % 12) + 1 };
@@ -76,6 +93,7 @@ function PickerFrame({
   open,
   onOpenChange,
   mobile,
+  wide = false,
   title,
   contentId,
   children,
@@ -84,6 +102,7 @@ function PickerFrame({
   open: boolean;
   onOpenChange: (open: boolean) => void;
   mobile: boolean;
+  wide?: boolean;
   title: string;
   contentId: string;
   children: React.ReactNode;
@@ -101,7 +120,7 @@ function PickerFrame({
     const placePanel = () => {
       const bounds = rootRef.current?.getBoundingClientRect();
       if (!bounds) return;
-      const width = Math.min(352, window.innerWidth - 32);
+      const width = Math.min(wide ? 704 : 352, window.innerWidth - 32);
       const height = Math.min(window.innerHeight * 0.8, 544);
       const below = bounds.bottom + 8;
       const top =
@@ -121,7 +140,7 @@ function PickerFrame({
       window.removeEventListener("resize", placePanel);
       window.removeEventListener("scroll", placePanel, true);
     };
-  }, [mobile, open]);
+  }, [mobile, open, wide]);
 
   useEffect(() => {
     if (!open || mobile) return;
@@ -175,8 +194,14 @@ function PickerFrame({
             id={contentId}
             role="dialog"
             aria-label={title}
+            dir="rtl"
             style={{ top: position.top, left: position.left }}
-            className="border-border bg-popover text-popover-foreground fixed z-50 max-h-[min(80dvh,34rem)] w-[min(22rem,calc(100vw-2rem))] overflow-y-auto rounded-2xl border p-3 shadow-xl"
+            className={cn(
+              "border-border bg-popover text-popover-foreground fixed z-50 max-h-[min(80dvh,34rem)] overflow-y-auto rounded-2xl border p-3 shadow-xl",
+              wide
+                ? "w-[min(44rem,calc(100vw-2rem))]"
+                : "w-[min(22rem,calc(100vw-2rem))]",
+            )}
           >
             {children}
           </div>,
@@ -207,12 +232,20 @@ function CalendarPanel({
   clearable?: boolean;
   onClear?: () => void;
 }) {
-  const requestedDate = selected ?? range?.from ?? initialIso;
+  const safeSelected = normalizeIsoDate(selected);
+  const safeRange = normalizeIsoDateRange(range);
+  const safeMin = normalizeIsoDate(min);
+  const safeMax = normalizeIsoDate(max);
+  const requestedDate =
+    safeSelected ??
+    safeRange.from ??
+    normalizeIsoDate(initialIso) ??
+    getTodayIsoDate();
   const initialActiveIso =
-    min && requestedDate < min
-      ? min
-      : max && requestedDate > max
-        ? max
+    safeMin && requestedDate < safeMin
+      ? safeMin
+      : safeMax && requestedDate > safeMax
+        ? safeMax
         : requestedDate;
   const initial = isoToJalaliParts(initialActiveIso);
   const [view, setView] = useState({
@@ -266,7 +299,8 @@ function CalendarPanel({
       onClose();
     }
   };
-  const disabledDay = (iso: string) => !isIsoDateWithinBounds(iso, min, max);
+  const disabledDay = (iso: string) =>
+    !isIsoDateWithinBounds(iso, safeMin, safeMax);
   const selectDay = (iso: string) => {
     if (!disabledDay(iso)) onSelect(iso);
   };
@@ -412,14 +446,14 @@ function CalendarPanel({
                       );
                     const day = isoToJalaliParts(iso).day;
                     const isSelected =
-                      selected === iso ||
-                      range?.from === iso ||
-                      range?.to === iso;
+                      safeSelected === iso ||
+                      safeRange.from === iso ||
+                      safeRange.to === iso;
                     const isBetween = Boolean(
-                      range?.from &&
-                      range.to &&
-                      iso > range.from &&
-                      iso < range.to,
+                      safeRange.from &&
+                      safeRange.to &&
+                      iso > safeRange.from &&
+                      iso < safeRange.to,
                     );
                     const isFriday = getIsoDateWeekday(iso) === 5;
                     const unavailable = disabledDay(iso);
@@ -513,6 +547,7 @@ function DateTrigger({
   clear?: () => void;
 }) {
   const errorId = useId();
+  const safeValue = normalizeIsoDate(value);
   return (
     <div className="relative">
       <button
@@ -527,7 +562,7 @@ function DateTrigger({
         onClick={onClick}
         className={cn(
           "border-border bg-background text-foreground focus-visible:ring-ring/40 flex h-auto min-h-11 w-full min-w-0 items-center gap-2 rounded-lg border px-3 py-2 text-start shadow-sm outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-50",
-          clear && value && "pe-12",
+          clear && safeValue && "pe-12",
           error && "border-danger focus-visible:ring-danger/30",
         )}
       >
@@ -538,13 +573,14 @@ function DateTrigger({
         <span
           className={cn(
             "min-w-0 flex-1",
-            !value && !displayValue && "text-muted-foreground",
+            !safeValue && !displayValue && "text-muted-foreground",
           )}
         >
-          {displayValue ?? (value ? formatIsoDateJalali(value) : placeholder)}
+          {displayValue ??
+            (safeValue ? formatIsoDateJalali(safeValue) : placeholder)}
         </span>
       </button>
-      {clear && value && !disabled && (
+      {clear && safeValue && !disabled && (
         <button
           type="button"
           aria-label="پاک کردن تاریخ"
@@ -569,10 +605,10 @@ function DateTrigger({
 
 export type JalaliDatePickerProps = {
   id?: string;
-  value?: string;
+  value?: string | null;
   onChange: (value?: string) => void;
-  min?: string;
-  max?: string;
+  min?: string | null;
+  max?: string | null;
   disabled?: boolean;
   placeholder?: string;
   error?: string | boolean;
@@ -598,12 +634,15 @@ export function JalaliDatePicker({
   const [open, setOpen] = useState(false);
   const mobile = useIsMobile();
   const calendarId = useId();
-  const initialIso = value || getTodayIsoDate();
+  const safeValue = normalizeIsoDate(value);
+  const safeMin = normalizeIsoDate(min);
+  const safeMax = normalizeIsoDate(max);
+  const initialIso = safeValue ?? safeMin ?? safeMax ?? getTodayIsoDate();
   const trigger = (
     <DateTrigger
       id={id}
       controlsId={calendarId}
-      value={value}
+      value={safeValue}
       placeholder={placeholder}
       label={label}
       ariaLabel={ariaLabel}
@@ -625,9 +664,9 @@ export function JalaliDatePicker({
     >
       <CalendarPanel
         initialIso={initialIso}
-        selected={value}
-        min={min}
-        max={max}
+        selected={safeValue}
+        min={safeMin}
+        max={safeMax}
         clearable={optional}
         onClear={() => {
           onChange(undefined);
@@ -645,7 +684,7 @@ export function JalaliDatePicker({
 
 export type JalaliDateRangePickerProps = {
   id?: string;
-  value: IsoDateRange;
+  value?: IsoDateRange | null;
   onChange: (value: IsoDateRange) => void;
   disabled?: boolean;
   error?: string | boolean;
@@ -664,17 +703,18 @@ export function JalaliDateRangePicker({
   ariaLabel,
 }: JalaliDateRangePickerProps) {
   const [open, setOpen] = useState(false);
-  const [draft, setDraft] = useState<IsoDateRange>(value);
+  const [draft, setDraft] = useState<IsoDateRange>({});
   const mobile = useIsMobile();
   const calendarId = useId();
-  const initialIso = value.from ?? value.to ?? getTodayIsoDate();
+  const safeValue = normalizeIsoDateRange(value);
+  const initialIso = safeValue.from ?? safeValue.to ?? getTodayIsoDate();
   const display =
-    value.from && value.to
-      ? `از ${formatIsoDateJalali(value.from)} تا ${formatIsoDateJalali(value.to)}`
-      : value.from
-        ? `از ${formatIsoDateJalali(value.from)}`
-        : value.to
-          ? `تا ${formatIsoDateJalali(value.to)}`
+    safeValue.from && safeValue.to
+      ? `از ${formatIsoDateJalali(safeValue.from)} تا ${formatIsoDateJalali(safeValue.to)}`
+      : safeValue.from
+        ? `از ${formatIsoDateJalali(safeValue.from)}`
+        : safeValue.to
+          ? `تا ${formatIsoDateJalali(safeValue.to)}`
           : "انتخاب بازهٔ تاریخ";
   const handleSelect = (iso: string) => {
     const next =
@@ -704,13 +744,14 @@ export function JalaliDateRangePicker({
       open={open}
       onOpenChange={setOpen}
       mobile={mobile}
+      wide
       title={label}
       contentId={calendarId}
       trigger={
         <DateTrigger
           id={id}
           controlsId={calendarId}
-          displayValue={value.from || value.to ? display : undefined}
+          displayValue={safeValue.from || safeValue.to ? display : undefined}
           placeholder="انتخاب بازهٔ تاریخ"
           label={label}
           ariaLabel={ariaLabel ?? label}
@@ -718,19 +759,13 @@ export function JalaliDateRangePicker({
           disabled={disabled}
           open={open}
           onClick={() => {
-            setDraft(value);
+            setDraft(safeValue);
             setOpen(true);
           }}
         />
       }
     >
-      <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_9rem]">
-        <CalendarPanel
-          initialIso={initialIso}
-          range={draft}
-          onClose={() => setOpen(false)}
-          onSelect={handleSelect}
-        />
+      <div className="grid gap-4 md:grid-cols-[minmax(19rem,1fr)_9rem]">
         <aside aria-label="بازه‌های آماده" className="space-y-1">
           <p className="mb-2 text-sm font-semibold">بازه‌های آماده</p>
           {presets.map((preset) => (
@@ -745,6 +780,12 @@ export function JalaliDateRangePicker({
             </Button>
           ))}
         </aside>
+        <CalendarPanel
+          initialIso={initialIso}
+          range={draft}
+          onClose={() => setOpen(false)}
+          onSelect={handleSelect}
+        />
       </div>
       {draft.from && (
         <p className="text-caption text-muted-foreground mt-3">

@@ -50,7 +50,7 @@ export function SelectContent({
         data-slot="select-content"
         position={position}
         className={cn(
-          "border-border bg-card text-card-foreground relative z-50 max-h-80 min-w-32 overflow-hidden rounded-xl border shadow-xl",
+          "border-border bg-popover text-popover-foreground relative z-50 max-h-80 min-w-32 overflow-hidden rounded-xl border shadow-xl",
           className,
         )}
         {...props}
