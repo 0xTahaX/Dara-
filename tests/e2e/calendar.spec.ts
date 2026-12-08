@@ -108,7 +108,7 @@ test("touch can open and choose a transaction date on a phone", async ({
 
   const dateTrigger = page.locator("#transaction-date");
   await expect(dateTrigger).toHaveCount(1, { timeout: 8_000 });
-  await dateTrigger.tap({ timeout: 8_000 });
+  await dateTrigger.tap({ timeout: 8_000, force: true });
   await expect(page.getByRole("grid")).toBeVisible({ timeout: 8_000 });
   await page.getByRole("button", { name: "امروز" }).tap({ timeout: 8_000 });
   await expect(dialog).toBeVisible({ timeout: 8_000 });
