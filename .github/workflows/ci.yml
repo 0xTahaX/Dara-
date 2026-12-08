@@ -31,3 +31,32 @@ jobs:
             exit 1
           fi
       - run: pnpm build
+
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 12.26.0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Install Chromium for Playwright
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Build app for browser tests
+        run: pnpm build
+      - name: Run Playwright browser tests
+        run: pnpm test:e2e
+      - name: Upload calendar screenshots and Playwright report
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: calendar-e2e-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            test-results/
+            playwright-report/
+          if-no-files-found: warn
+          retention-days: 14
