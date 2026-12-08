@@ -49,7 +49,7 @@ export function DropdownMenuSubContent({
   return (
     <DropdownMenuPrimitive.SubContent
       className={cn(
-        "border-border bg-card text-card-foreground z-50 min-w-32 overflow-hidden rounded-xl border p-1 shadow-lg",
+        "border-border bg-popover text-popover-foreground z-50 min-w-32 overflow-hidden rounded-xl border p-1 shadow-lg",
         className,
       )}
       {...props}
@@ -67,7 +67,7 @@ export function DropdownMenuContent({
       <DropdownMenuPrimitive.Content
         sideOffset={sideOffset}
         className={cn(
-          "border-border bg-card text-card-foreground z-50 min-w-36 overflow-hidden rounded-xl border p-1 shadow-xl",
+          "border-border bg-popover text-popover-foreground z-50 min-w-36 overflow-hidden rounded-xl border p-1 shadow-xl",
           className,
         )}
         {...props}

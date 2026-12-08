@@ -16,7 +16,7 @@ export function TooltipContent({
       <TooltipPrimitive.Content
         sideOffset={sideOffset}
         className={cn(
-          "border-border bg-elevated text-caption text-foreground z-50 max-w-xs rounded-lg border px-3 py-1.5 shadow-lg",
+          "border-border bg-popover text-caption text-popover-foreground z-50 max-w-xs rounded-lg border px-3 py-1.5 shadow-lg",
           className,
         )}
         {...props}
