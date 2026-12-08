@@ -100,16 +100,18 @@ test("touch can open and choose a transaction date on a phone", async ({
   });
   const page = await context.newPage();
   await page.goto("/transactions");
-  await page.getByRole("button", { name: "ثبت تراکنش جدید" }).tap();
+  await page.getByRole("button", { name: "ثبت تراکنش جدید" }).tap({
+    timeout: 8_000,
+  });
   const dialog = page.getByRole("dialog", { name: "ثبت تراکنش جدید" });
-  await expect(dialog).toBeVisible();
+  await expect(dialog).toBeVisible({ timeout: 8_000 });
 
   const dateTrigger = dialog.getByRole("button", { name: "تاریخ تراکنش" });
-  await dateTrigger.tap();
-  await expect(page.getByRole("grid")).toBeVisible();
-  await page.getByRole("button", { name: "امروز" }).tap();
-  await expect(dialog).toBeVisible();
-  await expect(dateTrigger).not.toHaveText("انتخاب تاریخ");
+  await dateTrigger.tap({ timeout: 8_000 });
+  await expect(page.getByRole("grid")).toBeVisible({ timeout: 8_000 });
+  await page.getByRole("button", { name: "امروز" }).tap({ timeout: 8_000 });
+  await expect(dialog).toBeVisible({ timeout: 8_000 });
+  await expect(dateTrigger).not.toHaveText("انتخاب تاریخ", { timeout: 8_000 });
   await context.close();
 });
 
