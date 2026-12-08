@@ -20,7 +20,7 @@ pnpm dev
 - `pnpm lint` — run ESLint.
 - `pnpm typecheck` — run TypeScript without emitting files.
 - `pnpm test` — run unit tests with Vitest.
-- `pnpm test:e2e` — run Playwright browser tests (install a browser first with `pnpm exec playwright install chromium`).
+- `pnpm test:e2e` — run Playwright browser tests (install Chromium and system dependencies first with `pnpm exec playwright install --with-deps chromium`).
 - `pnpm format` — format repository files with Prettier.
 
 ## Design system
@@ -60,3 +60,11 @@ Transactions include deterministic sample coverage for the twelve recent Jalali 
 - `tests/unit` and `tests/e2e` — Vitest and Playwright tests.
 - `docs/PRODUCT.md` — source product specification; `PROJECT_STATUS.md` tracks implementation status.
 - `design/references` — supplied brand board and UI reference screenshots.
+
+## Modal calendar interaction and verification (2026-12-07)
+
+The date fields in the transaction, goal, installment, and quick-pay dialogs share one Jalali picker. The verified regression was caused by its desktop popup being portalled directly to `document.body`, outside Radix's modal dialog branch: modal body pointer-events suppression blocked the popup, and focus/outside-interaction handling did not recognize it as part of the dialog. The popup is now registered as a dismissable/focus branch with pointer input enabled, so it can be used without dismissing the surrounding form. Dates remain ISO Gregorian `YYYY-MM-DD` form values and display as Jalali dates; the change does not alter the app's integer-toman currency model or introduce persistence.
+
+The week grid starts Saturday, day and blank cells are equal 40px squares, the month navigation follows RTL, and all visible calendar/year/range numerals are Persian (Jalali years have no grouping separators). Single-date pickers use a bottom Sheet below 768px; range pickers use one below 1024px. Goal end dates are the only date field constrained relative to another date (at least one day after the goal start); transaction, goal start, installment start, and quick-pay dates allow past dates.
+
+Validation on 2026-12-07: `corepack pnpm lint`, `corepack pnpm typecheck`, `corepack pnpm test` (12 files / 74 tests), and `corepack pnpm build` passed. `corepack pnpm exec playwright test --list` validated the test manifest. Browser tests are configured in an independent CI job to build/start the app, install Chromium, run desktop/mobile and touch checks, and upload screenshots plus the HTML report as `calendar-e2e-<run_id>-<attempt>`. Local Chromium installation is blocked in this sandbox: Debian package mirrors are unreachable and TLS to `cdn.playwright.dev` resets. The first remote `e2e` job also failed during Playwright tests; GitHub's raw log and artifact download hosts were unreachable from this sandbox, so the failure details could not be inspected here. The workflow now emits the failed test's final diagnostics as check annotations on the next run; browser verification remains incomplete.
