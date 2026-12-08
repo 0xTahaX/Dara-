@@ -49,7 +49,21 @@ jobs:
       - name: Build app for browser tests
         run: pnpm build
       - name: Run Playwright browser tests
-        run: pnpm test:e2e
+        env:
+          NO_COLOR: "1"
+        run: |
+          set +e
+          pnpm test:e2e > "$RUNNER_TEMP/playwright-e2e.log" 2>&1
+          test_status=$?
+          cat "$RUNNER_TEMP/playwright-e2e.log"
+          if [ "$test_status" -ne 0 ]; then
+            tail -n 40 "$RUNNER_TEMP/playwright-e2e.log" | while IFS= read -r line; do
+              line=${line//'%'/'%25'}
+              line=${line//$'\r'/'%0D'}
+              printf '::error title=Playwright diagnostic::%s\n' "$line"
+            done
+            exit "$test_status"
+          fi
       - name: Upload calendar screenshots and Playwright report
         if: always()
         uses: actions/upload-artifact@v6
